@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ish Rejasi — Plan & Fakt</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Nunito:wght@400;600;700;800&display=swap');
+
+  :root {
+    --brown: #8B4513;
+    --brown-light: #D2691E;
+    --brown-pale: #FAECE7;
+    --brown-dark: #5C2D0A;
+    --green: #3B6D11;
+    --green-pale: #EAF3DE;
+    --amber: #BA7517;
+    --amber-pale: #FAEEDA;
+    --bg: #FAF7F4;
+    --surface: #FFFFFF;
+    --border: #E8DDD5;
+    --text: #2C1810;
+    --text-2: #7A5C4A;
+    --text-3: #B09080;
+    --radius: 12px;
+    --shadow: 0 2px 8px rgba(139,69,19,0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, var(--brown-dark) 0%, var(--brown) 60%, var(--brown-light) 100%);
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 4px 16px rgba(92,45,10,0.25);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .header-icon { font-size: 28px; }
+  .header-title { color: #fff; font-size: 18px; font-weight: 800; line-height: 1.2; }
+  .header-sub { color: rgba(255,255,255,0.7); font-size: 12px; font-weight: 400; }
+  .header-date {
+    color: rgba(255,255,255,0.85);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    background: rgba(255,255,255,0.12);
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+  .sync-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #4ade80; display: inline-block;
+    margin-right: 6px; animation: pulse 2s infinite;
+  }
+  .sync-dot.offline { background: #f87171; animation: none; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 1rem;
+    gap: 4px;
+  }
+  .tab {
+    padding: 14px 18px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-family: 'Nunito', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-3);
+    border-bottom: 3px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tab:hover { color: var(--brown); }
+  .tab.active { color: var(--brown); border-bottom-color: var(--brown); }
+
+  /* MAIN */
+  .main { max-width: 760px; margin: 0 auto; padding: 1.25rem 1rem; }
+
+  /* CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+    box-shadow: var(--shadow);
+  }
+
+  /* WEEK NAV */
+  .week-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+  .nav-btn {
+    background: var(--brown-pale);
+    border: 1px solid var(--border);
+    color: var(--brown);
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700;
+    transition: background 0.15s;
+  }
+  .nav-btn:hover { background: #f5d5c0; }
+  .week-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-2);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  /* DAYS ROW */
+  .days-row { display: flex; gap: 6px; margin-bottom: 1rem; }
+  .day-btn {
+    flex: 1;
+    padding: 8px 4px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg);
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .day-btn:hover { border-color: var(--brown-light); }
+  .day-btn.today { background: var(--brown); border-color: var(--brown); color: #fff; }
+  .day-btn.selected:not(.today) { border-color: var(--brown); background: var(--brown-pale); }
+  .day-name { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.7; margin-bottom: 3px; }
+  .day-num { font-size: 16px; font-weight: 800; }
+  .day-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--green); margin: 3px auto 0; }
+  .day-dot.hidden { visibility: hidden; }
+
+  /* ADD TASK */
+  .add-section { display: flex; gap: 8px; flex-wrap: wrap; }
+  .add-section select,
+  .add-section input {
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 13px;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .add-section select:focus,
+  .add-section input:focus { border-color: var(--brown-light); }
+  .add-section select { width: 140px; flex-shrink: 0; }
+  .add-section input { flex: 1; min-width: 180px; }
+  .add-btn {
+    padding: 9px 18px;
+    background: var(--brown);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+  .add-btn:hover { background: var(--brown-dark); }
+  .add-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* DEPT BLOCK */
+  .dept-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    background: var(--brown-pale);
+    border-radius: 8px;
+    margin-bottom: 6px;
+    margin-top: 8px;
+  }
+  .dept-header:first-child { margin-top: 0; }
+  .dept-name { font-size: 12px; font-weight: 800; color: var(--brown); text-transform: uppercase; letter-spacing: 0.5px; }
+  .dept-count { font-size: 11px; color: var(--brown-light); font-weight: 600; font-family: 'IBM Plex Mono', monospace; }
+
+  /* TASK ITEM */
+  .task-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 4px;
+    background: var(--surface);
+    transition: all 0.15s;
+  }
+  .task-item:hover { border-color: #d0b8a8; box-shadow: 0 1px 4px rgba(139,69,19,0.06); }
+  .task-item.done-item { background: var(--green-pale); border-color: #c5dca8; }
+  .check-box {
+    width: 20px; height: 20px;
+    border-radius: 6px;
+    border: 2px solid var(--border);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.15s;
+    background: var(--surface);
+  }
+  .check-box:hover { border-color: var(--green); }
+  .check-box.done { background: var(--green); border-color: var(--green); color: #fff; font-size: 12px; }
+  .task-text { flex: 1; font-size: 13px; font-weight: 600; color: var(--text); }
+  .task-text.done { text-decoration: line-through; color: var(--text-3); }
+  .badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 99px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    flex-shrink: 0;
+  }
+  .badge-done { background: var(--green-pale); color: var(--green); }
+  .badge-pend { background: var(--amber-pale); color: var(--amber); }
+  .del-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-3);
+    font-size: 16px;
+    padding: 2px 4px;
+    border-radius: 4px;
+    transition: color 0.15s;
+    flex-shrink: 0;
+  }
+  .del-btn:hover { color: #e24b4a; }
+
+  /* EMPTY */
+  .empty {
+    text-align: center;
+    padding: 2.5rem 1rem;
+    color: var(--text-3);
+  }
+  .empty-icon { font-size: 40px; margin-bottom: 10px; }
+  .empty p { font-size: 13px; font-weight: 600; }
+  .empty small { font-size: 12px; margin-top: 4px; display: block; }
+
+  /* STATS GRID */
+  .stat-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 1rem; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .stat-num { font-size: 28px; font-weight: 800; font-family: 'IBM Plex Mono', monospace; }
+  .stat-num.green { color: var(--green); }
+  .stat-num.amber { color: var(--amber); }
+  .stat-num.brown { color: var(--brown); }
+  .stat-label { font-size: 11px; color: var(--text-3); font-weight: 700; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* PROGRESS */
+  .progress-wrap { margin-bottom: 6px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-2); margin-bottom: 5px; font-weight: 600; }
+  .progress-bar { height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; border: 1px solid var(--border); }
+  .progress-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--green), #5a9e25); transition: width 0.4s ease; }
+
+  /* DEPT BAR */
+  .dept-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .dept-bar-label { width: 100px; font-size: 12px; font-weight: 700; color: var(--text-2); flex-shrink: 0; }
+  .dept-bar-track { flex: 1; height: 20px; background: var(--bg); border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
+  .dept-bar-fill { height: 100%; border-radius: 6px; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; min-width: 30px; }
+  .dept-bar-fill span { font-size: 10px; font-weight: 800; color: #fff; }
+  .dept-bar-count { width: 50px; font-size: 11px; color: var(--text-3); font-family: 'IBM Plex Mono', monospace; text-align: right; flex-shrink: 0; }
+
+  /* WEEKLY TABLE */
+  .weekly-day {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 8px;
+    box-shadow: var(--shadow);
+  }
+  .weekly-day-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .weekly-day-header.today-row { background: var(--brown-pale); }
+  .weekly-day-title { font-size: 13px; font-weight: 800; color: var(--text); }
+  .weekly-day-body { padding: 8px 14px; background: var(--bg); }
+
+  /* REPORT */
+  .report-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .report-table th { text-align: left; padding: 8px 10px; color: var(--text-3); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); }
+  .report-table td { padding: 10px 10px; border-bottom: 1px solid var(--border); font-weight: 600; vertical-align: middle; }
+  .report-table tr:last-child td { border: none; }
+
+  /* EXPORT BTNS */
+  .export-row { display: flex; gap: 8px; margin-top: 8px; }
+  .export-btn {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    cursor: pointer;
+    font-family: 'Nunito', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-2);
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .export-btn:hover { background: var(--bg); border-color: var(--brown-light); color: var(--brown); }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--brown-dark);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 999;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.25s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.success { background: var(--green); }
+  .toast.error { background: #a32d2d; }
+
+  /* LOADING */
+  .loading { text-align: center; padding: 2rem; color: var(--text-3); font-size: 13px; font-weight: 600; }
+  .spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--brown); border-radius: 50%; animation: spin 0.8s linear infinite; margin-right: 8px; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* SECTION TITLE */
+  .section-title { font-size: 13px; font-weight: 800; color: var(--text-2); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .hidden { display: none; }
+  @media (max-width: 480px) {
+    .stat-grid { grid-template-columns: repeat(3,1fr); }
+    .add-section select { width: 120px; }
+    .tab { padding: 12px 10px; font-size: 12px; }
+    .export-row { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <span class="header-icon">🏆</span>
+    <div>
+      <div class="header-title">Ish Rejasi</div>
+      <div class="header-sub">Plan & Fakt tizimi</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <span id="sync-status" class="header-date"><span class="sync-dot" id="sync-dot"></span>Ulanmoqda...</span>
+    <div class="header-date" id="today-label">—</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('daily')" id="tab-daily">📅 Kunlik</button>
+  <button class="tab" onclick="showTab('weekly')" id="tab-weekly">📆 Haftalik</button>
+  <button class="tab" onclick="showTab('monthly')" id="tab-monthly">📊 Oylik</button>
+  <button class="tab" onclick="showTab('report')" id="tab-report">📋 Hisobot</button>
+</div>
+
+<div class="main">
+
+  <!-- DAILY -->
+  <div id="view-daily">
+    <div class="card">
+      <div class="week-nav">
+        <button class="nav-btn" onclick="changeWeek(-1)">◀</button>
+        <span class="week-label" id="week-range">—</span>
+        <button class="nav-btn" onclick="changeWeek(1)">▶</button>
+      </div>
+      <div class="days-row" id="days-row"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">✏️ Yangi vazifa qo'shish</div>
+      <div class="add-section">
+        <select id="dept-select">
+          <option value="Sotuvchilar">👥 Sotuvchilar</option>
+          <option value="Menejerlar">💼 Menejerlar</option>
+        </select>
+        <input type="text" id="task-input" placeholder="Vazifa nomini kiriting..." />
+        <button class="add-btn" id="add-btn" onclick="addTask()">+ Qo'shish</button>
+      </div>
+    </div>
+
+    <div id="tasks-container"></div>
+  </div>
+
+  <!-- WEEKLY -->
+  <div id="view-weekly" class="hidden">
+    <div class="card">
+      <div class="week-nav">
+        <button class="nav-btn" onclick="changeWeek(-1)">◀</button>
+        <span class="week-label" id="week-range2">—</span>
+        <button class="nav-btn" onclick="changeWeek(1)">▶</button>
+      </div>
+    </div>
+    <div id="weekly-content"></div>
+  </div>
+
+  <!-- MONTHLY -->
+  <div id="view-monthly" class="hidden">
+    <div class="stat-grid" id="monthly-stats"></div>
+    <div class="card">
+      <div class="section-title">📊 Bo'limlar bo'yicha bajarilish</div>
+      <div id="monthly-chart"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">📈 Haftalik dinamika</div>
+      <div id="weekly-dyn"></div>
+    </div>
+  </div>
+
+  <!-- REPORT -->
+  <div id="view-report" class="hidden">
+    <div class="stat-grid" id="report-stats"></div>
+    <div class="card">
+      <div class="section-title">📋 Bo'limlar kesimida hisobot</div>
+      <div id="report-dept"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">📅 Kunlik hisobot (so'nggi 14 kun)</div>
+      <div id="report-daily"></div>
+    </div>
+    <div class="export-row">
+      <button class="export-btn" onclick="exportCSV()">⬇️ CSV yuklab olish</button>
+      <button class="export-btn" onclick="exportTxt()">📋 Matn nusxalash</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPABASE_URL = 'https://pitkprpbmzekbswchieh.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpdGtwcnBibXpla2Jzd2NoaWVoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg3Mzc2NDEsImV4cCI6MjA5NDMxMzY0MX0.Z1o5avJ8rXBhGlLELXgVRNOk_vjYVJ9qTfCgvxh241I';
+
+const DAYS = ['Yak','Du','Se','Ch','Pa','Ju','Sh'];
+const MONTHS = ['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentabr','Oktabr','Noyabr','Dekabr'];
+const DEPT_COLORS = { 'Sotuvchilar': '#D2691E', 'Menejerlar': '#8B4513' };
+
+let weekOffset = 0;
+let selectedDate = todayStr();
+let cachedTasks = {};
+let isOnline = false;
+
+function todayStr() {
+  return new Date().toISOString().slice(0,10);
+}
+
+function fmt(d) { return d.toISOString().slice(0,10); }
+
+function getWeekDates(offset) {
+  const today = new Date();
+  const dow = today.getDay();
+  const mon = new Date(today);
+  mon.setDate(today.getDate() - (dow === 0 ? 6 : dow - 1) + offset * 7);
+  return Array.from({length:7}, (_,i) => { const d = new Date(mon); d.setDate(mon.getDate()+i); return d; });
+}
+
+function getDayOfWeek(d) { const n = d.getDay(); return n === 0 ? 6 : n - 1; }
+
+// SUPABASE API
+async function sbFetch(method, path, body) {
+  const res = await fetch(SUPABASE_URL + '/rest/v1/' + path, {
+    method,
+    headers: {
+      'apikey': SUPABASE_KEY,
+      'Authorization': 'Bearer ' + SUPABASE_KEY,
+      'Content-Type': 'application/json',
+      'Prefer': method === 'POST' ? 'return=representation' : ''
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (!res.ok) throw new Error(await res.text());
+  const txt = await res.text();
+  return txt ? JSON.parse(txt) : [];
+}
+
+async function loadTasksForDate(date) {
+  const data = await sbFetch('GET', `tasks?date=eq.${date}&order=created_at.asc`);
+  cachedTasks[date] = data;
+  return data;
+}
+
+async function loadTasksForWeek(offset) {
+  const days = getWeekDates(offset);
+  const dates = days.map(fmt);
+  const q = dates.map(d => `date.eq.${d}`).join(',');
+  const data = await sbFetch('GET', `tasks?or=(${q})&order=date.asc,created_at.asc`);
+  dates.forEach(d => { cachedTasks[d] = data.filter(t => t.date === d); });
+  return data;
+}
+
+async function loadAllTasks() {
+  const data = await sbFetch('GET', 'tasks?order=date.asc,created_at.asc');
+  const byDate = {};
+  data.forEach(t => {
+    if (!byDate[t.date]) byDate[t.date] = [];
+    byDate[t.date].push(t);
+  });
+  cachedTasks = byDate;
+  return data;
+}
+
+async function insertTask(task) {
+  return await sbFetch('POST', 'tasks', task);
+}
+
+async function updateTask(id, updates) {
+  return await sbFetch('PATCH', `tasks?id=eq.${id}`, updates);
+}
+
+async function deleteTaskDB(id) {
+  return await sbFetch('DELETE', `tasks?id=eq.${id}`);
+}
+
+// TOAST
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.className = 'toast', 2500);
+}
+
+// SYNC STATUS
+function setSyncStatus(online) {
+  isOnline = online;
+  const dot = document.getElementById('sync-dot');
+  const status = document.getElementById('sync-status');
+  if (online) {
+    dot.className = 'sync-dot';
+    status.innerHTML = '<span class="sync-dot"></span>Baza ulangan';
+  } else {
+    dot.className = 'sync-dot offline';
+    status.innerHTML = '<span class="sync-dot offline"></span>Ulanmagan';
+  }
+}
+
+// TABS
+function showTab(tab) {
+  ['daily','weekly','monthly','report'].forEach(t => {
+    document.getElementById('view-'+t).classList.add('hidden');
+    document.getElementById('tab-'+t).classList.remove('active');
+  });
+  document.getElementById('view-'+tab).classList.remove('hidden');
+  document.getElementById('tab-'+tab).classList.add('active');
+  if (tab === 'weekly') renderWeekly();
+  if (tab === 'monthly') renderMonthly();
+  if (tab === 'report') renderReport();
+}
+
+// WEEK CHANGE
+function changeWeek(dir) {
+  weekOffset += dir;
+  renderWeekRange();
+  renderDaysRow();
+  renderTasksForSelectedDate();
+}
+
+function renderWeekRange() {
+  const days = getWeekDates(weekOffset);
+  const s = days[0], e = days[6];
+  const txt = `${s.getDate().toString().padStart(2,'0')}.${(s.getMonth()+1).toString().padStart(2,'0')}.${s.getFullYear()} — ${e.getDate().toString().padStart(2,'0')}.${(e.getMonth()+1).toString().padStart(2,'0')}.${e.getFullYear()}`;
+  ['week-range','week-range2'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent=txt; });
+}
+
+function renderDaysRow() {
+  const days = getWeekDates(weekOffset);
+  const today = todayStr();
+  document.getElementById('days-row').innerHTML = days.map(d => {
+    const ds = fmt(d);
+    const tasks = cachedTasks[ds] || [];
+    const hasTasks = tasks.length > 0;
+    const cls = ds === today ? 'today' : ds === selectedDate ? 'selected' : '';
+    return `<button class="day-btn ${cls}" onclick="selectDay('${ds}')">
+      <div class="day-name">${DAYS[getDayOfWeek(d)]}</div>
+      <div class="day-num">${d.getDate()}</div>
+      <div class="day-dot ${hasTasks?'':'hidden'}"></div>
+    </button>`;
+  }).join('');
+}
+
+function selectDay(ds) {
+  selectedDate = ds;
+  renderDaysRow();
+  renderTasksForSelectedDate();
+}
+
+// RENDER TASKS
+async function renderTasksForSelectedDate() {
+  const container = document.getElementById('tasks-container');
+  container.innerHTML = `<div class="loading"><span class="spinner"></span>Yuklanmoqda...</div>`;
+  try {
+    await loadTasksForDate(selectedDate);
+    setSyncStatus(true);
+  } catch(e) {
+    setSyncStatus(false);
+    showToast('Baza bilan aloqa yo\'q', 'error');
+  }
+  renderTasksUI();
+  renderDaysRow();
+}
+
+function renderTasksUI() {
+  const container = document.getElementById('tasks-container');
+  const tasks = cachedTasks[selectedDate] || [];
+
+  if (!tasks.length) {
+    container.innerHTML = `<div class="card"><div class="empty">
+      <div class="empty-icon">📋</div>
+      <p>Bu kun uchun vazifa yo'q</p>
+      <small>Yuqoridagi forma orqali qo'shing</small>
+    </div></div>`;
+    return;
+  }
+
+  const grouped = {};
+  tasks.forEach(t => {
+    if (!grouped[t.dept]) grouped[t.dept] = [];
+    grouped[t.dept].push(t);
+  });
+
+  let html = '<div class="card">';
+  Object.entries(grouped).forEach(([dept, dtasks]) => {
+    const done = dtasks.filter(t=>t.done).length;
+    html += `<div class="dept-header">
+      <span class="dept-name">${dept}</span>
+      <span class="dept-count">${done}/${dtasks.length} bajarildi</span>
+    </div>`;
+    dtasks.forEach(t => {
+      html += `<div class="task-item ${t.done?'done-item':''}" id="task-${t.id}">
+        <div class="check-box ${t.done?'done':''}" onclick="toggleTask('${t.id}',${!t.done})">${t.done?'✓':''}</div>
+        <span class="task-text ${t.done?'done':''}">${escHtml(t.text)}</span>
+        <span class="badge ${t.done?'badge-done':'badge-pend'}">${t.done?'Bajarildi':'Kutilmoqda'}</span>
+        <button class="del-btn" onclick="deleteTask('${t.id}')" title="O'chirish">✕</button>
+      </div>`;
+    });
+  });
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ADD TASK
+async function addTask() {
+  const input = document.getElementById('task-input');
+  const dept = document.getElementById('dept-select').value;
+  const text = input.value.trim();
+  if (!text) { showToast('Vazifa nomini kiriting!'); return; }
+
+  const btn = document.getElementById('add-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳';
+
+  try {
+    const result = await insertTask({ date: selectedDate, dept, text, done: false });
+    if (!cachedTasks[selectedDate]) cachedTasks[selectedDate] = [];
+    if (result && result[0]) cachedTasks[selectedDate].push(result[0]);
+    input.value = '';
+    renderTasksUI();
+    renderDaysRow();
+    showToast('Vazifa qo\'shildi ✓', 'success');
+  } catch(e) {
+    showToast('Xato: ' + e.message, 'error');
+  }
+  btn.disabled = false;
+  btn.textContent = '+ Qo\'shish';
+}
+
+// TOGGLE TASK
+async function toggleTask(id, done) {
+  try {
+    await updateTask(id, { done });
+    const tasks = cachedTasks[selectedDate] || [];
+    const t = tasks.find(t => t.id === id);
+    if (t) t.done = done;
+    renderTasksUI();
+    showToast(done ? 'Bajarildi ✓' : 'Qaytarildi', done ? 'success' : '');
+  } catch(e) {
+    showToast('Xato yuz berdi', 'error');
+  }
+}
+
+// DELETE TASK
+async function deleteTask(id) {
+  if (!confirm('Bu vazifani o\'chirasizmi?')) return;
+  try {
+    await deleteTaskDB(id);
+    if (cachedTasks[selectedDate]) {
+      cachedTasks[selectedDate] = cachedTasks[selectedDate].filter(t => t.id !== id);
+    }
+    renderTasksUI();
+    renderDaysRow();
+    showToast('O\'chirildi');
+  } catch(e) {
+    showToast('Xato: ' + e.message, 'error');
+  }
+}
+
+// ENTER KEY
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('task-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addTask();
+  });
+});
+
+// WEEKLY RENDER
+async function renderWeekly() {
+  renderWeekRange();
+  document.getElementById('weekly-content').innerHTML = `<div class="loading"><span class="spinner"></span>Yuklanmoqda...</div>`;
+  try {
+    await loadTasksForWeek(weekOffset);
+    setSyncStatus(true);
+  } catch(e) { setSyncStatus(false); }
+
+  const days = getWeekDates(weekOffset);
+  const today = todayStr();
+  let html = '';
+  days.forEach(d => {
+    const ds = fmt(d);
+    const tasks = cachedTasks[ds] || [];
+    const done = tasks.filter(t=>t.done).length;
+    const total = tasks.length;
+    const pct = total ? Math.round(done/total*100) : 0;
+    const isToday = ds === today;
+
+    let taskHtml = '';
+    if (!tasks.length) {
+      taskHtml = '<div style="font-size:12px;color:var(--text-3);padding:6px 0">Vazifa yo\'q</div>';
+    } else {
+      const grouped = {};
+      tasks.forEach(t => { if(!grouped[t.dept]) grouped[t.dept]=[]; grouped[t.dept].push(t); });
+      Object.entries(grouped).forEach(([dept, dtasks]) => {
+        taskHtml += `<div style="font-size:11px;font-weight:800;color:var(--brown);margin:6px 0 3px;text-transform:uppercase;letter-spacing:0.5px">${dept}</div>`;
+        dtasks.forEach(t => {
+          taskHtml += `<div style="font-size:12px;color:var(--text-2);padding:2px 0;display:flex;gap:6px;align-items:center;font-weight:600">
+            <span style="color:${t.done?'var(--green)':'var(--amber)'};font-size:10px">${t.done?'✓':'○'}</span>
+            <span style="${t.done?'text-decoration:line-through;color:var(--text-3)':''}">${escHtml(t.text)}</span>
+          </div>`;
+        });
+      });
+    }
+
+    html += `<div class="weekly-day">
+      <div class="weekly-day-header ${isToday?'today-row':''}">
+        <span class="weekly-day-title">${DAYS[getDayOfWeek(d)]}, ${d.getDate()} ${MONTHS[d.getMonth()]}</span>
+        <span class="badge ${pct===100&&total?'badge-done':'badge-pend'}">${done}/${total} · ${pct}%</span>
+      </div>
+      <div class="weekly-day-body">
+        <div class="progress-wrap">
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+        </div>
+        ${taskHtml}
+      </div>
+    </div>`;
+  });
+  document.getElementById('weekly-content').innerHTML = html;
+}
+
+// MONTHLY RENDER
+async function renderMonthly() {
+  document.getElementById('monthly-stats').innerHTML = `<div class="loading" style="grid-column:span 3"><span class="spinner"></span>Yuklanmoqda...</div>`;
+  try {
+    await loadAllTasks();
+    setSyncStatus(true);
+  } catch(e) { setSyncStatus(false); }
+
+  const now = new Date();
+  const month = now.getMonth(), year = now.getFullYear();
+  const all = Object.values(cachedTasks).flat().filter(t => {
+    const d = new Date(t.date);
+    return d.getMonth() === month && d.getFullYear() === year;
+  });
+  const done = all.filter(t=>t.done).length;
+  const pct = all.length ? Math.round(done/all.length*100) : 0;
+
+  document.getElementById('monthly-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-num brown">${all.length}</div><div class="stat-label">Jami vazifalar</div></div>
+    <div class="stat-card"><div class="stat-num green">${done}</div><div class="stat-label">Bajarildi</div></div>
+    <div class="stat-card"><div class="stat-num amber">${pct}%</div><div class="stat-label">Samaradorlik</div></div>
+  `;
+
+  const deptStats = {};
+  all.forEach(t => {
+    if (!deptStats[t.dept]) deptStats[t.dept] = {total:0,done:0};
+    deptStats[t.dept].total++;
+    if (t.done) deptStats[t.dept].done++;
+  });
+
+  let chart = '';
+  Object.entries(deptStats).forEach(([dept, s]) => {
+    const p = s.total ? Math.round(s.done/s.total*100) : 0;
+    const color = DEPT_COLORS[dept] || '#8B4513';
+    chart += `<div class="dept-bar-row">
+      <span class="dept-bar-label">${dept}</span>
+      <div class="dept-bar-track">
+        <div class="dept-bar-fill" style="width:${Math.max(p,8)}%;background:${color}">
+          <span>${p}%</span>
+        </div>
+      </div>
+      <span class="dept-bar-count">${s.done}/${s.total}</span>
+    </div>`;
+  });
+  document.getElementById('monthly-chart').innerHTML = chart || '<div style="font-size:12px;color:var(--text-3);padding:1rem 0">Ma\'lumot yo\'q</div>';
+
+  // Weekly dynamics
+  let dynHtml = '';
+  for (let w = 0; w < 4; w++) {
+    const wDays = getWeekDates(-w);
+    const wTasks = wDays.flatMap(d => cachedTasks[fmt(d)] || []);
+    const wDone = wTasks.filter(t=>t.done).length;
+    const wPct = wTasks.length ? Math.round(wDone/wTasks.length*100) : 0;
+    const wLabel = w === 0 ? 'Bu hafta' : `${w} hafta oldin`;
+    dynHtml += `<div class="progress-wrap" style="margin-bottom:10px">
+      <div class="progress-label"><span style="font-size:12px;font-weight:700;color:var(--text-2)">${wLabel}</span><span style="font-family:'IBM Plex Mono',monospace;font-size:12px">${wDone}/${wTasks.length} · ${wPct}%</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${wPct}%"></div></div>
+    </div>`;
+  }
+  document.getElementById('weekly-dyn').innerHTML = dynHtml || '<div style="font-size:12px;color:var(--text-3)">Ma\'lumot yo\'q</div>';
+}
+
+// REPORT RENDER
+async function renderReport() {
+  document.getElementById('report-stats').innerHTML = `<div class="loading" style="grid-column:span 3"><span class="spinner"></span>Yuklanmoqda...</div>`;
+  try {
+    await loadAllTasks();
+    setSyncStatus(true);
+  } catch(e) { setSyncStatus(false); }
+
+  const all = Object.values(cachedTasks).flat();
+  const done = all.filter(t=>t.done).length;
+  const pct = all.length ? Math.round(done/all.length*100) : 0;
+
+  document.getElementById('report-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-num brown">${all.length}</div><div class="stat-label">Jami barcha</div></div>
+    <div class="stat-card"><div class="stat-num green">${done}</div><div class="stat-label">Bajarildi</div></div>
+    <div class="stat-card"><div class="stat-num amber">${pct}%</div><div class="stat-label">Umumiy %</div></div>
+  `;
+
+  // Dept table
+  const deptStats = {};
+  all.forEach(t => {
+    if (!deptStats[t.dept]) deptStats[t.dept] = {total:0,done:0};
+    deptStats[t.dept].total++;
+    if (t.done) deptStats[t.dept].done++;
+  });
+
+  let rows = '';
+  Object.entries(deptStats).forEach(([dept, s]) => {
+    const p = s.total ? Math.round(s.done/s.total*100) : 0;
+    rows += `<tr>
+      <td style="font-weight:800">${dept}</td>
+      <td style="font-family:'IBM Plex Mono',monospace">${s.total}</td>
+      <td style="font-family:'IBM Plex Mono',monospace;color:var(--green)">${s.done}</td>
+      <td style="font-family:'IBM Plex Mono',monospace;color:var(--amber)">${s.total-s.done}</td>
+      <td><span class="badge ${p>=70?'badge-done':'badge-pend'}">${p}%</span></td>
+    </tr>`;
+  });
+
+  document.getElementById('report-dept').innerHTML = rows ? `
+    <table class="report-table">
+      <thead><tr><th>Bo'lim</th><th>Jami</th><th>Bajarildi</th><th>Qoldi</th><th>%</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>` : '<div style="font-size:12px;color:var(--text-3);padding:1rem 0">Ma\'lumot yo\'q</div>';
+
+  // Daily last 14
+  const last14 = [...new Set(all.map(t=>t.date))].sort().slice(-14);
+  let dailyHtml = '';
+  last14.reverse().forEach(date => {
+    const dtasks = cachedTasks[date] || [];
+    const dd = dtasks.filter(t=>t.done).length;
+    const dp = dtasks.length ? Math.round(dd/dtasks.length*100) : 0;
+    const d = new Date(date);
+    dailyHtml += `<div class="report-row" style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
+      <span style="font-size:13px;font-weight:700;font-family:'IBM Plex Mono',monospace">${date}</span>
+      <span style="font-size:12px;color:var(--text-2);font-weight:600">${DAYS[getDayOfWeek(d)]}, ${d.getDate()} ${MONTHS[d.getMonth()]}</span>
+      <span style="font-size:12px;font-family:'IBM Plex Mono',monospace">${dd}/${dtasks.length}</span>
+      <span class="badge ${dp>=70?'badge-done':'badge-pend'}">${dp}%</span>
+    </div>`;
+  });
+  document.getElementById('report-daily').innerHTML = dailyHtml || '<div style="font-size:12px;color:var(--text-3);padding:1rem 0">Ma\'lumot yo\'q</div>';
+}
+
+// EXPORT CSV
+function exportCSV() {
+  const all = Object.entries(cachedTasks).flatMap(([date,tasks]) => tasks.map(t=>({...t,date})));
+  if (!all.length) { showToast('Ma\'lumot yo\'q'); return; }
+  let csv = 'Sana,Bo\'lim,Vazifa,Holat\n';
+  all.forEach(t => { csv += `${t.date},"${t.dept}","${t.text}",${t.done?'Bajarildi':'Bajarilmadi'}\n`; });
+  const blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='ish-rejasi-hisobot.csv'; a.click();
+  URL.revokeObjectURL(url);
+  showToast('CSV yuklab olindi ✓', 'success');
+}
+
+// EXPORT TXT
+function exportTxt() {
+  const all = Object.values(cachedTasks).flat();
+  const done = all.filter(t=>t.done).length;
+  let txt = `ISH REJASI HISOBOTI\n${'='.repeat(40)}\n`;
+  txt += `Jami vazifalar: ${all.length}\nBajarildi: ${done}\nBajarilmadi: ${all.length-done}\nSamaradorlik: ${all.length?Math.round(done/all.length*100):0}%\n\n`;
+  const byDept = {};
+  all.forEach(t => { if(!byDept[t.dept]) byDept[t.dept]=[]; byDept[t.dept].push(t); });
+  Object.entries(byDept).forEach(([dept, tasks]) => {
+    const d = tasks.filter(t=>t.done).length;
+    txt += `\n${dept.toUpperCase()} (${d}/${tasks.length})\n${'-'.repeat(30)}\n`;
+    tasks.forEach(t => txt += `${t.done?'[✓]':'[ ]'} ${t.date}: ${t.text}\n`);
+  });
+  navigator.clipboard.writeText(txt).then(() => showToast('Nusxalandi! Ctrl+V bilan joylashtiring ✓', 'success'));
+}
+
+// INIT
+async function init() {
+  const now = new Date();
+  document.getElementById('today-label').textContent =
+    `${DAYS[getDayOfWeek(now)]}, ${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+
+  renderWeekRange();
+  renderDaysRow();
+
+  document.getElementById('tasks-container').innerHTML = `<div class="loading"><span class="spinner"></span>Baza bilan ulanmoqda...</div>`;
+
+  try {
+    await loadTasksForDate(selectedDate);
+    setSyncStatus(true);
+    showToast('Baza ulandi ✓', 'success');
+  } catch(e) {
+    setSyncStatus(false);
+    showToast('Baza bilan aloqa yo\'q', 'error');
+  }
+  renderTasksUI();
+  renderDaysRow();
+}
+
+init();
+
+// AUTO-REFRESH: har 15 soniyada bazadan yangi ma'lumot oladi
+setInterval(async () => {
+  try {
+    await loadTasksForDate(selectedDate);
+    renderTasksUI();
+    renderDaysRow();
+    setSyncStatus(true);
+  } catch(e) {
+    setSyncStatus(false);
+  }
+}, 15000);
+</script>
+</body>
+</html>
